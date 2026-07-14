@@ -6,28 +6,23 @@ import { supabase } from './supabaseClient';
 const CONTACT_CHANNELS = [
   {
     label: 'Phone',
-    value: '+1 (000) 000-0000',
-    href: 'tel:+10000000000',
+    value: '+251954061152',
+    href: 'tel:+251954061152',
     key: 'phone',
   },
-  {
-    label: 'Email',
-    value: 'hello@comeup.shop',
-    href: 'mailto:hello@comeup.shop',
-    key: 'email',
-  },
+ 
   {
     label: 'Instagram',
-    value: '@comeup.shop',
-    href: 'https://instagram.com/comeup.shop',
+    value: '@hector__ann',
+    href: 'https://instagram.com/hector__ann',
     key: 'instagram',
   },
   {
-    label: 'Telegram',
-    value: '@comeupshop',
-    href: 'https://t.me/comeupshop',
-    key: 'telegram',
-  },
+  label: 'Telegram',
+  value: '@hector_45',
+  href: 'https://telegram.me/hector_45',
+  key: 'telegram',
+},
 ];
 
 const GlobalStyle = () => (

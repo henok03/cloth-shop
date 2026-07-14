@@ -25,9 +25,9 @@ const TELEGRAM_BOT_TOKEN = '8851202808:AAHx5aAQvsg8nhmb2FyqOkSe8d12cAt1-kQ';
 const TELEGRAM_CHAT_ID = '7969552579';
 
 // Payment details shown to the buyer on step 2.
-const PAYMENT_ACCOUNT_NAME = "Anu's Collection";
-const PAYMENT_ACCOUNT_NUMBER = '1000123456789';
-const PAYMENT_TELEBIRR_PHONE = '0912345678';
+const PAYMENT_ACCOUNT_NAME = "Ananiya Kelelaw Bogale";
+const PAYMENT_ACCOUNT_NUMBER = '1000304523755';
+const PAYMENT_TELEBIRR_PHONE = '095 406 1152';
 
 /*
   NOTE: calling the Telegram API directly from the browser means the bot
@@ -327,7 +327,30 @@ const GlobalStyle = () => (
       cursor: pointer; text-transform: uppercase;
     }
     .cu-btn-secondary:hover { border-color: var(--fg); }
+.cu-payment-instruction {
+  margin: 20px 0;
+  padding: 16px;
+  background: #fff8e6;
+  border: 1px solid #f2c94c;
+  border-radius: 8px;
+}
 
+.cu-payment-instruction h4 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: #333;
+}
+
+.cu-payment-instruction ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.cu-payment-instruction li {
+  margin-bottom: 6px;
+  color: #555;
+  line-height: 1.5;
+}
     .cu-pay-box {
       background: var(--surface-2); border: 1px solid var(--line); padding: 16px; margin-bottom: 20px;
     }
@@ -580,44 +603,66 @@ function OrderModal({
           </>
         )}
 
-        {step === 2 && (
-          <>
-            <div className="cu-pay-box">
-              <div className="cu-pay-row">
-                <span className="cu-pay-label">Account name</span>
-                <span className="cu-pay-value">{PAYMENT_ACCOUNT_NAME}</span>
-              </div>
-              <div className="cu-pay-row">
-                <span className="cu-pay-label">Account number</span>
-                <span className="cu-pay-value">{PAYMENT_ACCOUNT_NUMBER}</span>
-              </div>
-              <div className="cu-pay-row">
-                <span className="cu-pay-label">Telebirr</span>
-                <span className="cu-pay-value">{PAYMENT_TELEBIRR_PHONE}</span>
-              </div>
-              <div className="cu-pay-row">
-                <span className="cu-pay-label">Amount to pay</span>
-                <span className="cu-pay-value">{formatPrice(total)}</span>
-              </div>
-            </div>
+       {step === 2 && (
+  <>
+    <div className="cu-pay-box">
+      <div className="cu-pay-row">
+        <span className="cu-pay-label">Account name</span>
+        <span className="cu-pay-value">{PAYMENT_ACCOUNT_NAME}</span>
+      </div>
+      <div className="cu-pay-row">
+        <span className="cu-pay-label"> CBE Account</span>
+        <span className="cu-pay-value">{PAYMENT_ACCOUNT_NUMBER}</span>
+      </div>
+      <div className="cu-pay-row">
+        <span className="cu-pay-label">Telebirr</span>
+        <span className="cu-pay-value">{PAYMENT_TELEBIRR_PHONE}</span>
+      </div>
+      <div className="cu-pay-row">
+        <span className="cu-pay-label">Amount to pay</span>
+        <span className="cu-pay-value">{formatPrice(total)}</span>
+      </div>
+    </div>
 
-            <div className="cu-field">
-              <label>Payment screenshot</label>
-              <div className="cu-upload-box" onClick={() => fileInputRef.current?.click()}>
-                {screenshotPreview ? (
-                  <img className="cu-upload-preview" src={screenshotPreview} alt="Payment screenshot preview" />
-                ) : null}
-                <span className="cu-upload-hint cu-mono">
-                  {screenshot ? screenshot.name : 'Tap to upload a screenshot of your payment'}
-                </span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
-                />
-              </div>
-            </div>
+    {/* Payment Instructions */}
+    <div className="cu-payment-instruction">
+      <h4>Payment Instructions</h4>
+      <ol>
+       
+      <li> የክፍያ ማረጋገጫ ግልጽ የስክሪን ምስል (screenshot) ያንሱ፤ እና
+የስክሪን ምስሉን (screenshot) ከታች ይስቀሉ።</li>
+        
+      </ol>
+    </div>
+
+    <div className="cu-field">
+      <label>Payment Screenshot</label>
+      <div
+        className="cu-upload-box"
+        onClick={() => fileInputRef.current?.click()}
+      >
+        {screenshotPreview ? (
+          <img
+            className="cu-upload-preview"
+            src={screenshotPreview}
+            alt="Payment screenshot preview"
+          />
+        ) : null}
+        <span className="cu-upload-hint cu-mono">
+          {screenshot
+            ? screenshot.name
+            : "Tap to upload a screenshot of your payment"}
+        </span>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
+        />
+      </div>
+    </div>
+  </>
+)}
 
             {submitError && <p className="cu-modal-error">{submitError}</p>}
 
@@ -629,8 +674,8 @@ function OrderModal({
                 {submitting ? 'Sending…' : 'Submit'}
               </button>
             </div>
-          </>
-        )}
+        
+       
 
         {step === 3 && (
           <div className="cu-modal-success">
