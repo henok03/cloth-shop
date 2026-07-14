@@ -1,5 +1,5 @@
 // src/users-dashbord.tsx
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabaseClient';
 
 
@@ -13,15 +13,32 @@ interface Property {
 
 type Theme = 'dark' | 'light';
 
-const TICKER_ITEMS = [
-  'NEW DROP',
-  'LIMITED STOCK',
-  'PREMIUM FABRICS',
-  'OVERSIZED FIT',
-  'MADE FOR EVERYDAY',
-  'DESIGNED TO LAST',
-  'WEAR THE CULTURE',
-];
+/* ------------------------------------------------------------------ */
+/* Order / payment configuration                                      */
+/* Fill these in with your real values before going live.             */
+/* ------------------------------------------------------------------ */
+
+// Telegram bot that will receive orders. Create a bot with @BotFather,
+// then message it once and hit https://api.telegram.org/bot<TOKEN>/getUpdates
+// to find your chat_id.
+const TELEGRAM_BOT_TOKEN = '8851202808:AAHx5aAQvsg8nhmb2FyqOkSe8d12cAt1-kQ';
+const TELEGRAM_CHAT_ID = '7969552579';
+
+// Payment details shown to the buyer on step 2.
+const PAYMENT_ACCOUNT_NAME = "Anu's Collection";
+const PAYMENT_ACCOUNT_NUMBER = '1000123456789';
+const PAYMENT_TELEBIRR_PHONE = '0912345678';
+
+/*
+  NOTE: calling the Telegram API directly from the browser means the bot
+  token ships in your client bundle, which is fine for a low-stakes personal
+  project but not ideal for anything public-facing. If this matters to you,
+  move the fetch() calls in `sendOrderToTelegram` into a small serverless
+  function (Supabase Edge Function, Vercel/Netlify function, etc.) and call
+  that endpoint from here instead, keeping the token server-side only.
+*/
+
+
 const GlobalStyle = () => (
   <style>{`
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
@@ -136,6 +153,7 @@ const GlobalStyle = () => (
       text-decoration: none; display: inline-block;
     }
     .cu-btn-primary:hover { background: var(--gold); transform: translateY(-2px); }
+    .cu-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     .cu-btn-ghost {
       font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
       color: var(--hero-fg); background: transparent; border: 1px solid rgba(243,239,230,0.3); padding: 15px 28px;
@@ -233,13 +251,114 @@ const GlobalStyle = () => (
     .cu-empty { padding: 56px 20px; text-align: center; border: 1px dashed var(--line); }
     .cu-empty h3 { font-size: 22px; margin: 0 0 8px; }
     .cu-empty p { color: var(--muted); margin: 0; }
+
+    /* order modal */
+    .cu-modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(11,11,12,0.72); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .cu-modal {
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--line);
+      padding: 28px clamp(20px, 5vw, 32px) 32px;
+      position: relative;
+    }
+    .cu-modal-close {
+      position: absolute; top: 18px; right: 18px; width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; border: 1px solid var(--line); color: var(--fg); cursor: pointer;
+    }
+    .cu-modal-close:hover { border-color: var(--fg); }
+    .cu-modal-eyebrow {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em;
+      color: var(--gold); margin: 0 0 6px; text-transform: uppercase;
+    }
+    .cu-modal h3 { font-size: 24px; margin: 0 0 4px; padding-right: 40px; }
+    .cu-modal-lot { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); margin: 0 0 22px; }
+
+    .cu-modal-steps { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+    .cu-modal-step-dot {
+      width: 24px; height: 3px; background: var(--line);
+    }
+    .cu-modal-step-dot.cu-active { background: var(--gold); }
+
+    .cu-field { margin-bottom: 16px; }
+    .cu-field label {
+      display: block; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 7px;
+    }
+    .cu-field input[type="text"],
+    .cu-field input[type="tel"] {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg);
+      font-family: 'Archivo', sans-serif; font-size: 15px; padding: 12px 13px; outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .cu-field input:focus { border-color: var(--gold); }
+
+    .cu-qty-row { display: flex; align-items: center; gap: 14px; }
+    .cu-qty-stepper {
+      display: flex; align-items: center; border: 1px solid var(--line); background: var(--surface-2);
+    }
+    .cu-qty-btn {
+      width: 38px; height: 38px; background: transparent; border: none; color: var(--fg);
+      font-size: 18px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    }
+    .cu-qty-btn:hover { background: var(--line); }
+    .cu-qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .cu-qty-value {
+      width: 42px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 600;
+    }
+    .cu-qty-total { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--muted); }
+    .cu-qty-total b { color: var(--gold); }
+
+    .cu-modal-error {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--blood);
+      margin: -6px 0 16px;
+    }
+
+    .cu-modal-actions { display: flex; gap: 12px; margin-top: 22px; }
+    .cu-modal-actions .cu-btn-primary,
+    .cu-modal-actions .cu-btn-secondary { flex: 1; text-align: center; }
+    .cu-btn-secondary {
+      font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
+      color: var(--fg); background: transparent; border: 1px solid var(--line); padding: 15px 20px;
+      cursor: pointer; text-transform: uppercase;
+    }
+    .cu-btn-secondary:hover { border-color: var(--fg); }
+
+    .cu-pay-box {
+      background: var(--surface-2); border: 1px solid var(--line); padding: 16px; margin-bottom: 20px;
+    }
+    .cu-pay-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .cu-pay-row:last-child { border-bottom: none; }
+    .cu-pay-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .cu-pay-value { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; color: var(--fg); }
+
+    .cu-upload-box {
+      border: 1px dashed var(--line); padding: 18px; text-align: center; cursor: pointer;
+      transition: border-color 0.15s ease; background: var(--surface-2);
+    }
+    .cu-upload-box:hover { border-color: var(--gold); }
+    .cu-upload-box input { display: none; }
+    .cu-upload-hint { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+    .cu-upload-preview { width: 100%; max-height: 200px; object-fit: contain; margin-bottom: 10px; display: block; }
+
+    .cu-modal-success { text-align: center; padding: 20px 0 6px; }
+    .cu-modal-success-mark {
+      width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold);
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 18px; font-size: 24px;
+    }
+    .cu-modal-success h3 { padding-right: 0; }
+    .cu-modal-success p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 6px 0 0; }
   `}</style>
 );
 
 function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-ET', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'ETB',
     maximumFractionDigits: 0,
   }).format(value);
 }
@@ -266,8 +385,274 @@ function BurgerIcon() {
     </svg>
   );
 }
+function CloseIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}
 
-function PropertyCard({ property }: { property: Property }) {
+/* ------------------------------------------------------------------ */
+/* Order modal                                                        */
+/* ------------------------------------------------------------------ */
+
+interface OrderFormState {
+  name: string;
+  phone: string;
+  quantity: number;
+}
+
+async function sendOrderToTelegram(opts: {
+  property: Property;
+  form: OrderFormState;
+  screenshot: File | null;
+}) {
+  const { property, form, screenshot } = opts;
+  const total = property.price * form.quantity;
+
+  const caption =
+    `🛒 NEW ORDER — Anu's Collection\n\n` +
+    `Item: ${property.title}\n` +
+    `Lot: #${String(property.id).padStart(4, '0')}\n` +
+    `Quantity: ${form.quantity}\n` +
+    `Total: ${formatPrice(total)}\n\n` +
+    `Customer: ${form.name}\n` +
+    `Phone: ${form.phone}`;
+
+  const base = `https://api.telegram.org/bot8851202808:AAHx5aAQvsg8nhmb2FyqOkSe8d12cAt1-kQ`;
+
+  if (screenshot) {
+    const fd = new FormData();
+    fd.append('chat_id', TELEGRAM_CHAT_ID);
+    fd.append('caption', caption);
+    fd.append('photo', screenshot);
+    const res = await fetch(`${base}/sendPhoto`, { method: 'POST', body: fd });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.description || 'Telegram sendPhoto failed');
+  } else {
+    const res = await fetch(`${base}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: caption }),
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.description || 'Telegram sendMessage failed');
+  }
+}
+
+function OrderModal({
+  property,
+  onClose,
+}: {
+  property: Property;
+  onClose: () => void;
+}) {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [form, setForm] = useState<OrderFormState>({ name: '', phone: '', quantity: 1 });
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const total = property.price * form.quantity;
+
+  useEffect(() => {
+    return () => {
+      if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
+    };
+  }, [screenshotPreview]);
+
+  const handleFile = (file: File | null) => {
+    if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
+    setScreenshot(file);
+    setScreenshotPreview(file ? URL.createObjectURL(file) : null);
+  };
+
+  const goNext = () => {
+    if (!form.name.trim()) {
+      setFieldError('Please enter your name.');
+      return;
+    }
+    if (!form.phone.trim() || form.phone.trim().length < 9) {
+      setFieldError('Please enter a valid phone number.');
+      return;
+    }
+    setFieldError(null);
+    setStep(2);
+  };
+
+  const handleSubmit = async () => {
+    if (!screenshot) {
+      setSubmitError('Please upload a screenshot of your payment.');
+      return;
+    }
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await sendOrderToTelegram({ property, form, screenshot });
+      setStep(3);
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Something went wrong sending your order. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="cu-modal-overlay" onClick={onClose}>
+      <div className="cu-modal" onClick={(e) => e.stopPropagation()}>
+        <button className="cu-modal-close" onClick={onClose} aria-label="Close">
+          <CloseIcon />
+        </button>
+
+        {step !== 3 && (
+          <>
+            <p className="cu-modal-eyebrow">Order</p>
+            <h3 className="cu-display">{property.title}</h3>
+            <p className="cu-modal-lot">LOT #{String(property.id).padStart(4, '0')} · {formatPrice(property.price)} each</p>
+
+            <div className="cu-modal-steps">
+              <span className={`cu-modal-step-dot${step >= 1 ? ' cu-active' : ''}`} />
+              <span className={`cu-modal-step-dot${step >= 2 ? ' cu-active' : ''}`} />
+            </div>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <div className="cu-field">
+              <label htmlFor="cu-order-name">Full name</label>
+              <input
+                id="cu-order-name"
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="e.g. Bethlehem Tadesse"
+              />
+            </div>
+            <div className="cu-field">
+              <label htmlFor="cu-order-phone">Phone number</label>
+              <input
+                id="cu-order-phone"
+                type="tel"
+                value={form.phone}
+                onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                placeholder="09xx xxx xxx"
+              />
+            </div>
+            <div className="cu-field">
+              <label>Quantity</label>
+              <div className="cu-qty-row">
+                <div className="cu-qty-stepper">
+                  <button
+                    type="button"
+                    className="cu-qty-btn"
+                    onClick={() => setForm((f) => ({ ...f, quantity: Math.max(1, f.quantity - 1) }))}
+                    disabled={form.quantity <= 1}
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <span className="cu-qty-value cu-mono">{form.quantity}</span>
+                  <button
+                    type="button"
+                    className="cu-qty-btn"
+                    onClick={() => setForm((f) => ({ ...f, quantity: f.quantity + 1 }))}
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
+                <span className="cu-qty-total">Total: <b>{formatPrice(total)}</b></span>
+              </div>
+            </div>
+
+            {fieldError && <p className="cu-modal-error">{fieldError}</p>}
+
+            <div className="cu-modal-actions">
+              <button className="cu-btn-primary" onClick={goNext} style={{ flex: 1 }}>
+                Next
+              </button>
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="cu-pay-box">
+              <div className="cu-pay-row">
+                <span className="cu-pay-label">Account name</span>
+                <span className="cu-pay-value">{PAYMENT_ACCOUNT_NAME}</span>
+              </div>
+              <div className="cu-pay-row">
+                <span className="cu-pay-label">Account number</span>
+                <span className="cu-pay-value">{PAYMENT_ACCOUNT_NUMBER}</span>
+              </div>
+              <div className="cu-pay-row">
+                <span className="cu-pay-label">Telebirr</span>
+                <span className="cu-pay-value">{PAYMENT_TELEBIRR_PHONE}</span>
+              </div>
+              <div className="cu-pay-row">
+                <span className="cu-pay-label">Amount to pay</span>
+                <span className="cu-pay-value">{formatPrice(total)}</span>
+              </div>
+            </div>
+
+            <div className="cu-field">
+              <label>Payment screenshot</label>
+              <div className="cu-upload-box" onClick={() => fileInputRef.current?.click()}>
+                {screenshotPreview ? (
+                  <img className="cu-upload-preview" src={screenshotPreview} alt="Payment screenshot preview" />
+                ) : null}
+                <span className="cu-upload-hint cu-mono">
+                  {screenshot ? screenshot.name : 'Tap to upload a screenshot of your payment'}
+                </span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
+                />
+              </div>
+            </div>
+
+            {submitError && <p className="cu-modal-error">{submitError}</p>}
+
+            <div className="cu-modal-actions">
+              <button className="cu-btn-secondary" onClick={() => setStep(1)} disabled={submitting}>
+                Back
+              </button>
+              <button className="cu-btn-primary" onClick={handleSubmit} disabled={submitting}>
+                {submitting ? 'Sending…' : 'Submit'}
+              </button>
+            </div>
+          </>
+        )}
+
+        {step === 3 && (
+          <div className="cu-modal-success">
+            <div className="cu-modal-success-mark">✓</div>
+            <h3 className="cu-display">Order sent</h3>
+            <p>
+              Thanks, {form.name.split(' ')[0] || 'there'}. Your order for {property.title} has been sent
+              to us — we'll reach out on {form.phone} to confirm.
+            </p>
+            <div className="cu-modal-actions">
+              <button className="cu-btn-primary" onClick={onClose} style={{ flex: 1 }}>
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PropertyCard({ property, onOrder }: { property: Property; onOrder: (p: Property) => void }) {
   const idTag = String(property.id).padStart(4, '0');
   return (
     <div className="cu-card">
@@ -290,7 +675,7 @@ function PropertyCard({ property }: { property: Property }) {
         <p>{property.description}</p>
         <div className="cu-card-footer">
           <span className="cu-card-id">LOT #{idTag}</span>
-          <button className="cu-card-link">Order Now</button>
+          <button className="cu-card-link" onClick={() => onOrder(property)}>Order Now</button>
         </div>
       </div>
     </div>
@@ -303,6 +688,7 @@ export default function UsersDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [heroImgLoaded, setHeroImgLoaded] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [orderProperty, setOrderProperty] = useState<Property | null>(null);
 
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === 'undefined') return 'dark';
@@ -351,13 +737,13 @@ const showHeroImg = !!HERO_IMAGE_URL && !heroImgFailed;
 
       <nav className="cu-nav">
         <div className="cu-logo">
-          <span className="cu-logo-mark cu-display">COME UP</span>
+          <span className="cu-logo-mark cu-display"> ANU'S COLLECTION</span>
           <span className="cu-logo-dot" />
         </div>
         <div className={`cu-nav-links${menuOpen ? ' cu-open' : ''}`}>
           <a className="cu-nav-link" href="#listings" onClick={() => setMenuOpen(false)}>Listings</a>
-          <a className="cu-nav-link" href="#" onClick={() => setMenuOpen(false)}>About</a>
-          <a className="cu-nav-link" href="#" onClick={() => setMenuOpen(false)}>Contact</a>
+          <a className="cu-nav-link" href="/about" onClick={() => setMenuOpen(false)}>About</a>
+          <a className="cu-nav-link" href="/contact" onClick={() => setMenuOpen(false)}>Contact</a>
         </div>
         <div className="cu-nav-right">
           <button
@@ -367,7 +753,20 @@ const showHeroImg = !!HERO_IMAGE_URL && !heroImgFailed;
           >
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
-          <button className="cu-nav-cta">Book a viewing</button>
+<button 
+  className="cu-nav-cta"
+  onClick={() => {
+    if (window.location.pathname === '/about') {
+      // If already on the about page, smoothly scroll down to the map
+      document.getElementById('map-section')?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      // If on any other page, navigate to the about page with the hash
+      window.location.href = '/about#map-section';
+    }
+  }}
+>
+  LOCATION
+</button>
           <button className="cu-burger" onClick={() => setMenuOpen((o) => !o)} aria-label="Toggle menu">
             <BurgerIcon />
           </button>
@@ -387,7 +786,7 @@ const showHeroImg = !!HERO_IMAGE_URL && !heroImgFailed;
   {!showHeroImg && <div className="cu-hero-pattern" />}
   <div className="cu-hero-scrim" />
   <div className="cu-hero-content">
-    <p className="cu-hero-eyebrow">NEW COLLECTION</p>
+    <p className="cu-hero-eyebrow">ANU'S COLLECTION</p>
     <h1 className="cu-display">
       Style that <br />
       <span className="cu-accent">speaks</span>
@@ -400,23 +799,12 @@ const showHeroImg = !!HERO_IMAGE_URL && !heroImgFailed;
       <a href="#listings" className="cu-btn-primary">Shop now</a>
       
     </div>
-    {featured && (
-      <p className="cu-hero-featured">
-        Just in: <b>{featured.title}</b> · {formatPrice(featured.price)}
-      </p>
-    )}
+   
+   
   </div>
 </header>
 
-      <div className="cu-ticker" aria-hidden="true">
-        <div className="cu-ticker-track">
-          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
-            <span className="cu-ticker-item" key={i}>
-              <span className="cu-tick-star">✦</span>{item}
-            </span>
-          ))}
-        </div>
-      </div>
+     
 
       <section className="cu-listings" id="listings">
         <div className="cu-listings-head">
@@ -440,11 +828,15 @@ const showHeroImg = !!HERO_IMAGE_URL && !heroImgFailed;
         ) : (
           <div className="cu-grid">
             {properties.map((property) => (
-              <PropertyCard property={property} key={property.id} />
+              <PropertyCard property={property} key={property.id} onOrder={setOrderProperty} />
             ))}
           </div>
         )}
       </section>
+
+      {orderProperty && (
+        <OrderModal property={orderProperty} onClose={() => setOrderProperty(null)} />
+      )}
     </div>
   );
 }
