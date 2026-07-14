@@ -1,0 +1,238 @@
+/* UsersDashboard.css
+   Matches the Trapper-style layout: white background, purple accent, clean product grid, minimal copy.
+   Add to your index.html <head>:
+   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+*/
+
+.dashboard {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #161616;
+  --muted: #767676;
+  --accent: #7b2bc5;
+  --line: #ececec;
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+}
+
+.dashboard * {
+  box-sizing: border-box;
+}
+
+.dashboard a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---- nav ---- */
+.dashboard nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--line);
+}
+
+.logo {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+}
+
+.navlinks {
+  display: flex;
+  gap: 26px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.navlinks a:hover {
+  color: var(--accent);
+}
+
+/* ---- hero: one image, short headline, one line, one button ---- */
+.hero {
+  position: relative;
+  height: 380px;
+  overflow: hidden;
+}
+
+.hero-image {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-image-empty {
+  width: 100%;
+  height: 100%;
+  background: var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.55) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 40px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  color: #fff;
+  background: var(--accent);
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+.hero-title {
+  font-size: clamp(28px, 4.5vw, 42px);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.hero-cta {
+  margin-top: 18px;
+}
+
+.btn-primary {
+  background: #fff;
+  color: var(--ink);
+  border: none;
+  padding: 12px 22px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.btn-primary:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---- listings ---- */
+.listings {
+  padding: 44px 40px 70px;
+}
+
+.listings-head {
+  margin-bottom: 26px;
+}
+
+.listings-head h2 {
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.statusline {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 30px 0;
+}
+
+.listing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px 20px;
+}
+
+.listing-card {
+  background: var(--surface);
+}
+
+.listing-image {
+  height: 260px;
+  background: #f4f4f4;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.listing-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.listing-image span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.listing-body h3 {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.listing-body p {
+  display: none; /* Trapper's grid keeps card copy to a minimum — description lives on the item, not the grid */
+}
+
+.price-tag {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 6px;
+}
+
+/* ---- footer ---- */
+.dashboard footer {
+  padding: 20px 40px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .dashboard nav,
+  .listings,
+  .dashboard footer {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .hero-overlay {
+    padding: 24px;
+  }
+  .navlinks {
+    display: none;
+  }
+}
