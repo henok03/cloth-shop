@@ -276,10 +276,40 @@ export default function Contact() {
       <GlobalStyle />
 
       <nav className="cu-nav">
-        <div className="cu-logo">
-          <span className="cu-logo-mark cu-display">COME UP</span>
-          <span className="cu-logo-dot" />
-        </div>
+       <div 
+  className="cu-logo" 
+  style={{ 
+    display: 'block', // Allows the text to break into two lines naturally on mobile
+    lineHeight: '1.1'
+  }}
+>
+  <span 
+    className="cu-logo-mark cu-display" 
+    style={{ 
+      fontSize: 'clamp(0.95rem, 4vw, 1.5rem)', 
+      fontWeight: 800, 
+      letterSpacing: '-0.02em', 
+      textTransform: 'uppercase',
+    }}
+  >
+    ANU'S{' '}
+    {/* This wrapper keeps COLLECTION and the red dot glued together on the same line */}
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+      COLLECTION
+      <span 
+        className="cu-logo-dot" 
+        style={{ 
+          display: 'inline-block', 
+          width: '6px', 
+          height: '6px', 
+          backgroundColor: '#ff0000', 
+          borderRadius: '50%',
+          flexShrink: 0
+        }} 
+      />
+    </span>
+  </span>
+</div>
         <div className={`cu-nav-links${menuOpen ? ' cu-open' : ''}`}>
           <a className="cu-nav-link" href="/">Shop</a>
           <a className="cu-nav-link" href="/about">About</a>
