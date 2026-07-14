@@ -630,7 +630,7 @@ function OrderModal({
       <ol>
        
       <li> የክፍያ ማረጋገጫ ግልጽ የስክሪን ምስል (screenshot) ያንሱ፤ እና
-የስክሪን ምስሉን (screenshot) ከታች ይስቀሉ።</li>
+የስክሪን ምስሉን (screenshot) ከታች Upload ያርጉ።</li>
         
       </ol>
     </div>
